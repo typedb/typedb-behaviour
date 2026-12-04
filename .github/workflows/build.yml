@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@c31bc43798c7989cb869c7e48856768c5939408d
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
           cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - name: Build everything
