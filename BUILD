@@ -9,7 +9,7 @@ checkstyle_test(
     include = glob([
         ".bazelrc",
         ".gitignore",
-        ".factory/*",
+        ".github/workflows/*",
         "BUILD",
         "MODULE.bazel",
         "WORKSPACE",
@@ -31,6 +31,5 @@ filegroup(
     name = "ci",
     data = [
         "@typedb_dependencies//tool/checkstyle:test-coverage",
-        "@typedb_dependencies//tool/sync:dependencies",
     ],
 )
