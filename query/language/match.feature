@@ -2154,6 +2154,68 @@ Feature: TypeQL Match Clause
     Then answer size is: 1
 
 
+  Scenario: Relations deleted on commit after losing their players within schema transactions are not matched as a role player
+    Given typeql schema query
+       """
+       define
+       entity club-person sub person, plays membership:member, plays registration:witness;
+       relation membership relates member, plays registration:subject;
+       relation registration relates subject, relates witness;
+       """
+    Given typeql write query
+       """
+       insert
+       $member isa club-person, has ref 1;
+       $witness isa club-person, has ref 2;
+       $membership isa membership, links (member: $member);
+       registration (subject: $membership, witness: $witness);
+       """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+       """
+       match $registration links (subject: $x, witness: $y); select $x, $y;
+       """
+    Then answer size is: 1
+    Given transaction closes
+
+    Given connection open schema transaction for database: typedb
+    When typeql write query
+       """
+       match
+       $membership isa membership, links (member: $member);
+       delete
+       links (member: $member) of $membership;
+       """
+    Then transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+       """
+       match $membership isa membership;
+       """
+    Then answer size is: 0
+    When get answers of typeql read query
+       """
+       match $registration links (witness: $y); select $y;
+       """
+    Then answer size is: 1
+    When get answers of typeql read query
+       """
+       match $registration links (subject: $x, witness: $y); select $x, $y;
+       """
+    Then answer size is: 0
+    When get answers of typeql read query
+       """
+       match
+       $witness isa club-person, has ref 2;
+       $registration links (witness: $witness, subject: $x);
+       select $x;
+       """
+    Then answer size is: 0
+
+
   Scenario Outline: Relations with players can be matched with small and big cardinalities before and after commits (<playsparentcard> <playschildcard> <relatesparentcard> <relateschildcard>)
     Given typeql schema query
        """
