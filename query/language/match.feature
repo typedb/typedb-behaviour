@@ -2154,7 +2154,7 @@ Feature: TypeQL Match Clause
     Then answer size is: 1
 
 
-  Scenario: Relations deleted on commit after losing their players within schema transactions are not matched
+  Scenario: Relations deleted on commit after losing their players within schema transactions are not matched as a role player
     Given typeql schema query
        """
        define
