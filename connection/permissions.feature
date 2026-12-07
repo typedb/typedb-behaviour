@@ -135,8 +135,8 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'user-enf-mdb-no', password 'mypassword'
-    Then connection create database: db-create-me; fails with a message containing: "The user 'user-enf-mdb-no' is not permitted to perform this operation"
-    Then connection delete database: db-delete-me; fails with a message containing: "The user 'user-enf-mdb-no' is not permitted to perform this operation"
+    Then connection create database: db-create-me; fails with a message containing: "The user 'user-enf-mdb-no' does not have the required permission"
+    Then connection delete database: db-delete-me; fails with a message containing: "The user 'user-enf-mdb-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'user-enf-mdb-yes', password 'mypassword'
@@ -152,8 +152,8 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'user-enf-mu-no', password 'mypassword'
-    Then create user with username 'newuser', password 'newpassword'; fails with a message containing: "The user 'user-enf-mu-no' is not permitted to perform this operation"
-    Then delete user: 'user-enf-mu-no'; fails with a message containing: "The user 'user-enf-mu-no' is not permitted to perform this operation"
+    Then create user with username 'newuser', password 'newpassword'; fails with a message containing: "The user 'user-enf-mu-no' does not have the required permission"
+    Then delete user: 'user-enf-mu-no'; fails with a message containing: "The user 'user-enf-mu-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'user-enf-mu-yes', password 'mypassword'
@@ -177,7 +177,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'user-enf-tr-no', password 'mypassword'
-    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-tr-no' is not permitted to perform this operation"
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-tr-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'user-enf-tr-yes', password 'mypassword'
@@ -207,7 +207,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'user-enf-tw-no', password 'mypassword'
-    Then connection open write transaction for database: mydb; fails with a message containing: "The user 'user-enf-tw-no' is not permitted to perform this operation"
+    Then connection open write transaction for database: mydb; fails with a message containing: "The user 'user-enf-tw-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'user-enf-tw-yes', password 'mypassword'
@@ -230,14 +230,14 @@ Feature: Assigning permissions & RBAC roles
 
     # grant failure
     Given connection opens with username 'user-enf-gp-no', password 'mypassword'
-    Then grant user 'user-enf-gp-target' permission: manage-databases; fails with a message containing: "The user 'user-enf-gp-no' is not permitted to perform this operation"
-    Then grant user 'user-enf-gp-target' permission: transaction-read:mydb; fails with a message containing: "The user 'user-enf-gp-no' is not permitted to perform this operation"
+    Then grant user 'user-enf-gp-target' permission: manage-databases; fails with a message containing: "The user 'user-enf-gp-no' does not have the required permission"
+    Then grant user 'user-enf-gp-target' permission: transaction-read:mydb; fails with a message containing: "The user 'user-enf-gp-no' does not have the required permission"
     Given connection closes
 
     # test failure
     Given connection opens with username 'user-enf-gp-target', password 'mypassword'
-    Then connection create database: db-enf-gp-createme; fails with a message containing: "The user 'user-enf-gp-target' is not permitted to perform this operation"
-    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-gp-target' is not permitted to perform this operation"
+    Then connection create database: db-enf-gp-createme; fails with a message containing: "The user 'user-enf-gp-target' does not have the required permission"
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-gp-target' does not have the required permission"
     Given connection closes
 
     # grant success
@@ -255,8 +255,8 @@ Feature: Assigning permissions & RBAC roles
 
     # revoke failure
     Given connection opens with username 'user-enf-gp-no', password 'mypassword'
-    Then ungrant user 'user-enf-gp-target' permission: manage-databases; fails with a message containing: "The user 'user-enf-gp-no' is not permitted to perform this operation"
-    Then ungrant user 'user-enf-gp-target' permission: transaction-read:mydb; fails with a message containing: "The user 'user-enf-gp-no' is not permitted to perform this operation"
+    Then ungrant user 'user-enf-gp-target' permission: manage-databases; fails with a message containing: "The user 'user-enf-gp-no' does not have the required permission"
+    Then ungrant user 'user-enf-gp-target' permission: transaction-read:mydb; fails with a message containing: "The user 'user-enf-gp-no' does not have the required permission"
     Given connection closes
 
     # revoke success
@@ -267,8 +267,8 @@ Feature: Assigning permissions & RBAC roles
 
     # test-failure
     Given connection opens with username 'user-enf-gp-target', password 'mypassword'
-    Then connection create database: db-enf-gp-createme-2; fails with a message containing: "The user 'user-enf-gp-target' is not permitted to perform this operation"
-    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-gp-target' is not permitted to perform this operation"
+    Then connection create database: db-enf-gp-createme-2; fails with a message containing: "The user 'user-enf-gp-target' does not have the required permission"
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-enf-gp-target' does not have the required permission"
     Given connection closes
 
 
@@ -280,7 +280,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'user-ugm-create-no', password 'mypassword'
-    Then create user group: analysts; fails with a message containing: "The user 'user-ugm-create-no' is not permitted to perform this operation"
+    Then create user group: analysts; fails with a message containing: "The user 'user-ugm-create-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'user-ugm-create-yes', password 'mypassword'
@@ -298,7 +298,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'user-ugm-members-no', password 'mypassword'
-    Then add user 'alice' to user group 'analysts'; fails with a message containing: "The user 'user-ugm-members-no' is not permitted to perform this operation"
+    Then add user 'alice' to user group 'analysts'; fails with a message containing: "The user 'user-ugm-members-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'user-ugm-members-yes', password 'mypassword'
@@ -405,7 +405,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'ug-mdb-user-no', password 'password'
-    Then connection create database: no-db; fails with a message containing: "The user 'ug-mdb-user-no' is not permitted to perform this operation"
+    Then connection create database: no-db; fails with a message containing: "The user 'ug-mdb-user-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'ug-mdb-user-yes', password 'password'
@@ -431,7 +431,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'ug-tr-user-no', password 'password'
-    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'ug-tr-user-no' is not permitted to perform this operation"
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'ug-tr-user-no' does not have the required permission"
     Given connection closes
 
     Given connection opens with username 'ug-tr-user-yes', password 'password'
@@ -470,7 +470,7 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
     Given connection opens with username 'ug-removal-alice', password 'password'
-    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'ug-removal-alice' is not permitted to perform this operation"
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'ug-removal-alice' does not have the required permission"
     Given connection closes
 
 
@@ -667,7 +667,7 @@ Feature: Assigning permissions & RBAC roles
 #    Given connection closes
 #
 #    Given connection opens with username 'user-enf-gr-no', password 'mypassword'
-#    Then grant user 'user-enf-gr-target' database role: mydb:readers; fails with a message containing: "The user 'user-enf-gr-no' is not permitted to perform this operation"
+#    Then grant user 'user-enf-gr-target' database role: mydb:readers; fails with a message containing: "The user 'user-enf-gr-no' does not have the required permission"
 #    Given connection closes
 #
 #    Given connection opens with username 'user-enf-gr-yes', password 'mypassword'
@@ -709,7 +709,7 @@ Feature: Assigning permissions & RBAC roles
 #
 #    Given connection opens with username 'user-enf-gr-scoped', password 'mypassword'
 #    Then grant user 'user-enf-gr-scoped-target' database role: db-one:readers
-#    Then grant user 'user-enf-gr-scoped-target' database role: db-two:readers; fails with a message containing: "The user 'user-enf-gr-scoped' is not permitted to perform this operation"
+#    Then grant user 'user-enf-gr-scoped-target' database role: db-two:readers; fails with a message containing: "The user 'user-enf-gr-scoped' does not have the required permission"
 #    Given connection closes
 #
 
