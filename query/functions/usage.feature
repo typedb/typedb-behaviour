@@ -201,6 +201,66 @@ Feature: Function Usage
     Given transaction closes
 
 
+  Scenario: A function call with several unused assigned variables is evaluated correctly
+    Given connection open schema transaction for database: typedb
+    Given typeql schema query
+    """
+    define
+    fun people_up_to($max: integer) -> { person, ref, boolean }:
+    match
+      $person isa person, has ref $ref;
+      $ref <= $max;
+      let $found = true;
+    return { $person, $ref, $found };
+    """
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+    """
+    insert
+      $_ isa person, has ref 0;
+      $_ isa person, has ref 1;
+      $_ isa person, has ref 2;
+    """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    # Unused because they are anonymous
+    When get answers of typeql read query
+    """
+    match
+      let $person, $_, $_ in people_up_to(1);
+    """
+    Then uniquely identify answer concepts
+      | person    |
+      | key:ref:0 |
+      | key:ref:1 |
+    # Unused because they are local to a negation
+    When get answers of typeql read query
+    """
+    match
+      let $person, $ref, $found in people_up_to(1);
+      not { let $other-person, $other-ref, $other-found in people_up_to(1); $other-found != $found; };
+    select $person;
+    """
+    Then uniquely identify answer concepts
+      | person    |
+      | key:ref:0 |
+      | key:ref:1 |
+    When get answers of typeql read query
+    """
+    match
+      $person isa person, has ref $ref;
+      not { let $other-person, $other-ref, $other-found in people_up_to(1); $other-ref == $ref; };
+    select $person;
+    """
+    Then uniquely identify answer concepts
+      | person    |
+      | key:ref:2 |
+    Given transaction closes
+
+
   Scenario: Function arguments are passed properly according to index (typedb#7407)
     Given connection open write transaction for database: typedb
     Given get answers of typeql read query
