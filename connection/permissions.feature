@@ -40,31 +40,22 @@ Feature: Assigning permissions & RBAC roles
     Then user '<user>' <may-have-other> permission: <other-permission>:<database>
 
     Examples:
-      | user          | database | permission        | may-have-other | other-permission  |
-      | user-dp-tr-tw | mydb     | transaction-read  | does not have  | transaction-write |
-      | user-dp-tr-st | mydb     | transaction-read  | does not have  | schema-types      |
-      | user-dp-tr-sr | mydb     | transaction-read  | does not have  | schema-roles      |
-      | user-dp-tr-gr | mydb     | transaction-read  | does not have  | manage-roles      |
+      | user          | database | permission         | may-have-other | other-permission   |
+      | user-dp-tr-tw | mydb     | transaction-read   | does not have  | transaction-write  |
+      | user-dp-tr-ts | mydb     | transaction-read   | does not have  | transaction-schema |
+      | user-dp-tr-mr | mydb     | transaction-read   | does not have  | manage-roles       |
 
-      | user-dp-tw-tr | mydb     | transaction-write | does not have  | transaction-read  |
-      | user-dp-tw-st | mydb     | transaction-write | does not have  | schema-types      |
-      | user-dp-tw-sr | mydb     | transaction-write | does not have  | schema-roles      |
-      | user-dp-tw-gr | mydb     | transaction-write | does not have  | manage-roles      |
+      | user-dp-tw-tr | mydb     | transaction-write  | does not have  | transaction-read   |
+      | user-dp-tw-ts | mydb     | transaction-write  | does not have  | transaction-schema |
+      | user-dp-tw-mr | mydb     | transaction-write  | does not have  | manage-roles       |
 
-      | user-dp-st-tr | mydb     | schema-types      | does not have  | transaction-read  |
-      | user-dp-st-tw | mydb     | schema-types      | does not have  | transaction-write |
-      | user-dp-st-sr | mydb     | schema-types      | does not have  | schema-roles      |
-      | user-dp-st-gr | mydb     | schema-types      | does not have  | manage-roles      |
+      | user-dp-ts-tr | mydb     | transaction-schema | does not have  | transaction-read   |
+      | user-dp-ts-tw | mydb     | transaction-schema | does not have  | transaction-write  |
+      | user-dp-ts-mr | mydb     | transaction-schema | does not have  | manage-roles       |
 
-      | user-dp-sr-tr | mydb     | schema-roles      | does not have  | transaction-read  |
-      | user-dp-sr-tw | mydb     | schema-roles      | does not have  | transaction-write |
-      | user-dp-sr-st | mydb     | schema-roles      | does not have  | schema-types      |
-      | user-dp-sr-gr | mydb     | schema-roles      | does not have  | manage-roles      |
-
-      | user-dp-gr-tr | mydb     | manage-roles      | does not have  | transaction-read  |
-      | user-dp-gr-tw | mydb     | manage-roles      | does not have  | transaction-write |
-      | user-dp-gr-st | mydb     | manage-roles      | does not have  | schema-types      |
-      | user-dp-gr-sr | mydb     | manage-roles      | does not have  | schema-roles      |
+      | user-dp-mr-tr | mydb     | manage-roles       | does not have  | transaction-read   |
+      | user-dp-mr-tw | mydb     | manage-roles       | does not have  | transaction-write  |
+      | user-dp-mr-ts | mydb     | manage-roles       | does not have  | transaction-schema |
 
 
   Scenario: Granting a system, database, or role permission to a non-existent user fails
