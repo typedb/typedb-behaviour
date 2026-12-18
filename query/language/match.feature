@@ -835,7 +835,7 @@ Feature: TypeQL Match Clause
     Then answer size is: 0
 
 
-  Scenario: a constraint between two type labels is checked against the schema
+  Scenario: query against types succeeds even without variables
     Given transaction commits
 
     Given connection open write transaction for database: typedb
