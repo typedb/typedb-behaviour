@@ -8,6 +8,7 @@ load("@typedb_dependencies//tool/checkstyle:rules.bzl", "checkstyle_test")
 
 exports_files([
     "database.feature",
+    "permissions.feature",
     "session.feature",
     "transaction.feature",
 ])
