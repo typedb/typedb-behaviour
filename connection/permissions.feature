@@ -211,6 +211,44 @@ Feature: Assigning permissions & RBAC roles
     Then transaction commits
     Given connection closes
 
+
+  Scenario: Higher transaction permissions imply lower ones: transaction-read < transaction-write < transaction-schema
+    Given connection create database: mydb
+    Given create user with username 'user-tx-hier-tr', password 'mypassword'
+    Given create user with username 'user-tx-hier-tw', password 'mypassword'
+    Given create user with username 'user-tx-hier-ts', password 'mypassword'
+    Given grant user 'user-tx-hier-tr' permission: transaction-read:mydb
+    Given grant user 'user-tx-hier-tw' permission: transaction-write:mydb
+    Given grant user 'user-tx-hier-ts' permission: transaction-schema:mydb
+    Given connection closes
+
+    # transaction-read: read only
+    Given connection opens with username 'user-tx-hier-tr', password 'mypassword'
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+    Then connection open write transaction for database: mydb; fails with a message containing: "The user 'user-tx-hier-tr' does not have the required permission"
+    Then connection open schema transaction for database: mydb; fails with a message containing: "The user 'user-tx-hier-tr' does not have the required permission"
+    Given connection closes
+
+    # transaction-write: read and write
+    Given connection opens with username 'user-tx-hier-tw', password 'mypassword'
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+    Then connection open write transaction for database: mydb
+    Then transaction closes
+    Then connection open schema transaction for database: mydb; fails with a message containing: "The user 'user-tx-hier-tw' does not have the required permission"
+    Given connection closes
+
+    # transaction-schema: read, write and schema
+    Given connection opens with username 'user-tx-hier-ts', password 'mypassword'
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+    Then connection open write transaction for database: mydb
+    Then transaction closes
+    Then connection open schema transaction for database: mydb
+    Then transaction closes
+    Given connection closes
+
   Scenario: A user must have the "manage-permissions" permission to grant or revoke permissions
     Given connection create database: mydb
     Given create user with username 'user-enf-gp-yes', password 'mypassword'
