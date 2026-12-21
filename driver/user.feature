@@ -569,6 +569,64 @@ Feature: Driver User
     Given connection closes
 
 
+  # --- Active connections reflect permission changes ---
+  # The connection is kept open throughout, so these check that the server refreshes its cached permissions for the connection.
+
+  Scenario: Granting and revoking permissions is reflected in an active connection
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given connection create database: mydb
+    Given create user with username 'user-live-grant', password 'password'
+    Given grant user 'user-live-grant' permission: manage-permissions
+    Given connection closes
+
+    Given connection opens with username 'user-live-grant', password 'password'
+    # Populate the cached server & database permissions
+    Then connection create database: db-live; fails with a message containing: "The user 'user-live-grant' does not have the required permission"
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-live-grant' does not have the required permission"
+
+    When grant user 'user-live-grant' permission: manage-databases
+    When grant user 'user-live-grant' permission: transaction-read:mydb
+    Then connection create database: db-live
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+
+    When ungrant user 'user-live-grant' permission: manage-databases
+    When ungrant user 'user-live-grant' permission: transaction-read:mydb
+    Then connection delete database: db-live; fails with a message containing: "The user 'user-live-grant' does not have the required permission"
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-live-grant' does not have the required permission"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+
+
+  Scenario: Adding and removing a user from a group is reflected in an active connection
+    Given typedb starts
+
+    Given connection opens with username 'admin', password 'password'
+    Given connection create database: mydb
+    Given create user with username 'user-live-group', password 'password'
+    Given grant user 'user-live-group' permission: manage-permissions
+    Given create user group: ug-live-readers
+    Given grant user group 'ug-live-readers' permission: transaction-read:mydb
+    Given connection closes
+
+    Given connection opens with username 'user-live-group', password 'password'
+    # Populate the cached database permissions
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-live-group' does not have the required permission"
+
+    When add user 'user-live-group' to user group 'ug-live-readers'
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+
+    When remove user 'user-live-group' from user group 'ug-live-readers'
+    Then connection open read transaction for database: mydb; fails with a message containing: "The user 'user-live-group' does not have the required permission"
+    Given connection closes
+
+    Given connection opens with username 'admin', password 'password'
+
+
   ##################
   # CONFIG OPTIONS #
   ##################
