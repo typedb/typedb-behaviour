@@ -264,10 +264,10 @@ Feature: Assigning permissions & RBAC roles
 
 
   # --- Enforcement: user group management ---
-  Scenario: Only a user with manage-users permission can create or delete user: groups
+  Scenario: Only a user with manage-permissions permission can create or delete user groups
     Given create user with username 'user-ugm-create-no', password 'mypassword'
     Given create user with username 'user-ugm-create-yes', password 'mypassword'
-    Given grant user 'user-ugm-create-yes' permission: manage-users
+    Given grant user 'user-ugm-create-yes' permission: manage-permissions
     Given connection closes
 
     Given connection opens with username 'user-ugm-create-no', password 'mypassword'
@@ -280,12 +280,12 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
 
-  Scenario: Only a user with manage-users permission can add or remove group members
+  Scenario: Only a user with manage-permissions permission can add or remove group members
     Given create user with username 'alice', password 'mypassword'
     Given create user with username 'user-ugm-members-no', password 'mypassword'
     Given create user with username 'user-ugm-members-yes', password 'mypassword'
     Given create user group: analysts
-    Given grant user 'user-ugm-members-yes' permission: manage-users
+    Given grant user 'user-ugm-members-yes' permission: manage-permissions
     Given connection closes
 
     Given connection opens with username 'user-ugm-members-no', password 'mypassword'
