@@ -45,12 +45,12 @@ Feature: Assigning permissions & RBAC roles
       | user-dp-tr-ts | mydb     | transaction-read   | does not have  | transaction-schema |
       | user-dp-tr-mr | mydb     | transaction-read   | does not have  | manage-roles       |
 
-      | user-dp-tw-tr | mydb     | transaction-write  | does not have  | transaction-read   |
+      | user-dp-tw-tr | mydb     | transaction-write  | has            | transaction-read   |
       | user-dp-tw-ts | mydb     | transaction-write  | does not have  | transaction-schema |
       | user-dp-tw-mr | mydb     | transaction-write  | does not have  | manage-roles       |
 
-      | user-dp-ts-tr | mydb     | transaction-schema | does not have  | transaction-read   |
-      | user-dp-ts-tw | mydb     | transaction-schema | does not have  | transaction-write  |
+      | user-dp-ts-tr | mydb     | transaction-schema | has            | transaction-read   |
+      | user-dp-ts-tw | mydb     | transaction-schema | has            | transaction-write  |
       | user-dp-ts-mr | mydb     | transaction-schema | does not have  | manage-roles       |
 
       | user-dp-mr-tr | mydb     | manage-roles       | does not have  | transaction-read   |
@@ -78,13 +78,13 @@ Feature: Assigning permissions & RBAC roles
 
     Given create user with username 'user-cross-db', password 'mypassword'
     When grant user 'user-cross-db' permission: transaction-read:db-one
-    When grant user 'user-cross-db' permission: transaction-write:db-two
+    When grant user 'user-cross-db' permission: manage-roles:db-two
 
     Then user 'user-cross-db' has permission: transaction-read:db-one
     Then user 'user-cross-db' does not have permission: transaction-read:db-two
 
-    Then user 'user-cross-db' has permission: transaction-write:db-two
-    Then user 'user-cross-db' does not have permission: transaction-write:db-one
+    Then user 'user-cross-db' has permission: manage-roles:db-two
+    Then user 'user-cross-db' does not have permission: manage-roles:db-one
 
   # --- Revoking permissions ---
 
@@ -109,12 +109,12 @@ Feature: Assigning permissions & RBAC roles
     Given create user with username 'user-rv-dp', password 'mypassword'
     Given grant user 'user-rv-dp' permission: transaction-read:mydb
     Given grant user 'user-rv-dp' permission: transaction-read:otherdb
-    Given grant user 'user-rv-dp' permission: transaction-write:mydb
+    Given grant user 'user-rv-dp' permission: manage-roles:mydb
 
     When ungrant user 'user-rv-dp' permission: transaction-read:mydb
     Then user 'user-rv-dp' does not have permission: transaction-read:mydb
     Then user 'user-rv-dp' has permission: transaction-read:otherdb
-    Then user 'user-rv-dp' has permission: transaction-write:mydb
+    Then user 'user-rv-dp' has permission: manage-roles:mydb
 
 
   # --- Enforcement: server permissions ---
