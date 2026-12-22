@@ -301,6 +301,97 @@ Feature: Assigning permissions & RBAC roles
     Given connection closes
 
 
+  # --- Super admin ---
+  Scenario: Only a super admin can grant or revoke super admin, and only to users
+    Given create user with username 'user-sa-target', password 'mypassword'
+    Given create user with username 'user-sa-mp', password 'mypassword'
+    Given create user with username 'user-sa-other', password 'mypassword'
+    Given create user group: ug-sa
+    Given grant user 'user-sa-mp' permission: manage-permissions
+    Then grant user group 'ug-sa' permission: super-admin; fails with a message containing: "Super admin can only be granted to or revoked from a user"
+    Given connection closes
+
+    # manage-permissions is not enough
+    Given connection opens with username 'user-sa-mp', password 'mypassword'
+    Then grant user 'user-sa-target' permission: super-admin; fails with a message containing: "The user 'user-sa-mp' does not have the required permission"
+    Given connection closes
+
+    Given connection opens with default authentication
+    Then grant user 'user-sa-target' permission: super-admin
+    Given connection closes
+
+    # a newly made super admin can grant and revoke super admin too
+    Given connection opens with username 'user-sa-target', password 'mypassword'
+    Then grant user 'user-sa-other' permission: super-admin
+    Then ungrant user 'user-sa-other' permission: super-admin
+    Given connection closes
+
+    # once revoked, the powers are gone
+    Given connection opens with default authentication
+    Then ungrant user 'user-sa-target' permission: super-admin
+    Given connection closes
+    Given connection opens with username 'user-sa-target', password 'mypassword'
+    Then connection create database: db-sa-createme; fails with a message containing: "The user 'user-sa-target' does not have the required permission"
+    Then grant user 'user-sa-other' permission: super-admin; fails with a message containing: "The user 'user-sa-target' does not have the required permission"
+    Given connection closes
+
+
+  Scenario: The default user cannot lose super admin
+    Given create user with username 'user-sa-demoter', password 'mypassword'
+    Then ungrant user 'admin' permission: super-admin; fails with a message containing: "The default user must remain a super admin"
+    Given grant user 'user-sa-demoter' permission: super-admin
+    Given connection closes
+
+    Given connection opens with username 'user-sa-demoter', password 'mypassword'
+    Then ungrant user 'admin' permission: super-admin; fails with a message containing: "The default user must remain a super admin"
+    Given connection closes
+
+    # still a super admin when logging in for real
+    Given connection opens with username 'admin', password 'password'
+    Then grant user 'user-sa-demoter' permission: manage-databases
+    Given connection closes
+
+
+  Scenario: A super admin can perform every action
+    Given connection create database: mydb
+    Given create user with username 'user-sa-all', password 'mypassword'
+    Given create user with username 'user-sa-all-target', password 'mypassword'
+    Given grant user 'user-sa-all' permission: super-admin
+    Given connection closes
+
+    Given connection opens with username 'user-sa-all', password 'mypassword'
+    # databases
+    Then connection create database: db-sa-all
+    Then connection delete database: db-sa-all
+    # transactions
+    Then connection open read transaction for database: mydb
+    Then transaction closes
+    Then connection open write transaction for database: mydb
+    Then transaction closes
+    Then connection open schema transaction for database: mydb
+    Then transaction closes
+    # users
+    Then create user with username 'user-sa-all-new', password 'mypassword'
+    Then delete user: 'user-sa-all-new'
+    # permissions
+    Then grant user 'user-sa-all-target' permission: manage-users
+    Then grant user 'user-sa-all-target' permission: manage-databases
+    Then grant user 'user-sa-all-target' permission: manage-permissions
+    Then grant user 'user-sa-all-target' permission: transaction-schema:mydb
+    Then grant user 'user-sa-all-target' permission: manage-roles:mydb
+    Then ungrant user 'user-sa-all-target' permission: manage-users
+    Then ungrant user 'user-sa-all-target' permission: manage-databases
+    Then ungrant user 'user-sa-all-target' permission: manage-permissions
+    Then ungrant user 'user-sa-all-target' permission: transaction-schema:mydb
+    Then ungrant user 'user-sa-all-target' permission: manage-roles:mydb
+    # user groups
+    Then create user group: ug-sa-all
+    Then add user 'user-sa-all-target' to user group 'ug-sa-all'
+    Then remove user 'user-sa-all-target' from user group 'ug-sa-all'
+    Then delete user group: ug-sa-all
+    Given connection closes
+
+
   # --- Enforcement: user group management ---
   Scenario: Only a user with manage-permissions permission can create or delete user groups
     Given create user with username 'user-ugm-create-no', password 'mypassword'
