@@ -1983,9 +1983,7 @@ Feature: Driver Query
       """
     Then concurrently process 1 row from answers
     When <closed> closes
-    # Half of the 100000 answers: far more than the server sends ahead of the driver's requests
     Then concurrently process 50000 rows from answers; fails with a message containing: "<message>"
-    # The answers end after the error
     Then concurrently process 1 row from answers; fails
 
     Examples:
