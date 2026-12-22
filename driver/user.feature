@@ -484,7 +484,7 @@ Feature: Driver User
 
   # --- Permissions granted to a group are effective for its members ---
 
-  Scenario: A group member inherits the manage-databases system permission; a non-member does not
+  Scenario: A group member inherits the manage-databases server permission; a non-member does not
     Given typedb starts
 
     Given connection opens with username 'admin', password 'password'

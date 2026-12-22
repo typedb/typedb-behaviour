@@ -58,7 +58,7 @@ Feature: Assigning permissions & RBAC roles
       | user-dp-mr-ts | mydb     | manage-roles       | does not have  | transaction-schema |
 
 
-  Scenario: Granting a system, database, or role permission to a non-existent user fails
+  Scenario: Granting a server, database, or role permission to a non-existent user fails
     Given connection create database: mydb
     Then grant user 'nonexistent-user' permission: manage-users; fails with a message containing: "The grantee 'user:nonexistent-user' was not found"
     Then grant user 'nonexistent-user' permission: transaction-read:mydb; fails with a message containing: "The grantee 'user:nonexistent-user' was not found"
@@ -117,7 +117,7 @@ Feature: Assigning permissions & RBAC roles
     Then user 'user-rv-dp' has permission: transaction-write:mydb
 
 
-  # --- Enforcement: system permissions ---
+  # --- Enforcement: server permissions ---
   Scenario: A user must have the "manage-databases" permission to create or delete a database
     Given connection create database: db-delete-me
     Given create user with username 'user-enf-mdb-yes', password 'mypassword'
@@ -424,7 +424,7 @@ Feature: Assigning permissions & RBAC roles
 
   # --- Permissions granted to a group are effective for its members ---
 
-  Scenario: A group member inherits the manage-databases system permission; a non-member does not
+  Scenario: A group member inherits the manage-databases server permission; a non-member does not
     Given connection create database: typedb
     Given create user with username 'ug-mdb-user-yes', password 'password'
     Given create user with username 'ug-mdb-user-no', password 'password'
