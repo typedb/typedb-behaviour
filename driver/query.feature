@@ -1954,4 +1954,39 @@ Feature: Driver Query
 #  read results + write query (not) interrupting them
 #  write results + schema query (not) interrupting them
 #  write results + write query (not) interrupting them
-#  Consider adding tests for commit, rollback, and close doing the same!
+#  Consider adding tests for commit and rollback doing the same!
+
+
+  @ignore-typedb-http
+  Scenario Outline: Driver's concurrent processing of read queries answers is interrupted with an error when <closed> closes
+    Given connection open schema transaction for database: typedb
+    Given typeql schema query
+      """
+      define
+      entity person0;
+      entity person1;
+      entity person2;
+      entity person3;
+      entity person4;
+      entity person5;
+      entity person6;
+      entity person7;
+      entity person8;
+      entity person9;
+      """
+    Given transaction commits
+    Given set query option prefetch_size to: 2
+    Given connection open read transaction for database: typedb
+    When concurrently get answers of typeql read query 10 times
+      """
+      match entity $p0; entity $p1; entity $p2; entity $p3; entity $p4;
+      """
+    Then concurrently process 1 row from answers
+    When <closed> closes
+    Then concurrently process 50000 rows from answers; fails with a message containing: "<message>"
+    Then concurrently process 1 row from answers; fails
+
+    Examples:
+      | closed      | message                        |
+      | connection  | The connection has been closed |
+      | transaction | The transaction is closed      |
