@@ -236,3 +236,31 @@ Feature: TypeQL Disjunction
     # If we don't crash in the previous step, we're good.
     Then transaction closes
 
+
+
+  Scenario: A disjunction with several variables unused outside the disjunction is planned correctly
+    Given typeql write query
+      """
+      insert
+        $_ isa person, has age 10, has ref 0;
+        $_ isa person, has age 21, has ref 1;
+        $_ isa person, has age 34, has ref 2;
+      """
+    Given transaction commits
+    When connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match
+        $p isa person;
+        not {
+          $p has age $age;
+          { let $x = $age + 1; let $y = $age + 2; let $z = $age + 3; } or
+          { let $x = $age + 4; let $y = $age + 5; let $z = $age + 6; };
+          $x == 11;
+        };
+      """
+    Then uniquely identify answer concepts
+      | p         |
+      | key:ref:1 |
+      | key:ref:2 |
+    Given transaction closes

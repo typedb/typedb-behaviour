@@ -196,6 +196,52 @@ Feature: TypeQL Optional
       | key:ref:7 | none      | none      |
 
 
+  Scenario: an optional with several variables unused outside a disjunction is evaluated correctly
+    Given typeql write query
+      """
+      insert
+      $_ isa person, has name "Jeff", has age 50, has ref 0;
+      $_ isa person, has name "Jim", has ref 1;
+      $_ isa person, has ref 2;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match
+      $p isa person, has ref 0;
+      { $x isa person; try { $x has name $n; $x has age $a; }; } or { $p has name "Nobody"; };
+      """
+    Then uniquely identify answer concepts
+      | p         |
+      | key:ref:0 |
+    Given transaction closes
+
+
+  Scenario: an optional with several relations unused outside a disjunction is evaluated correctly
+    Given typeql write query
+      """
+      insert
+      $x isa person, has name "Jeff", has ref 0;
+      $y isa company, has name "Amazon", has ref 1;
+      $r isa employment, links (employee: $x, employer: $y), has ref 2;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match
+      $p isa person, has ref 0;
+      { $x isa person; try { $r links (employee: $x), links (employer: $c); }; } or { $p has name "Nobody"; };
+      """
+    Then uniquely identify answer concepts
+      | p         |
+      | key:ref:0 |
+    Given transaction closes
+
+
   Scenario: an optional cannot be used in a negation
     Then typeql read query; fails with a message containing: "Optionals are not allowed in negations"
       """
