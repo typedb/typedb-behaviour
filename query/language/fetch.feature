@@ -171,6 +171,46 @@ Feature: TypeQL Fetch Query
       """
 
 
+  # Guards against regression of typedb#8104
+  Scenario: fetching the label of a type variable that matches no type returns no answers
+    When get answers of typeql read query
+      """
+      match $t label person; $t relates $r;
+      fetch { "role type label": label($r) };
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match $t label nothing; $t owns $a;
+      fetch { "attribute type label": label($a) };
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match $t label friendship; $t owns $a;
+      fetch { "attribute type label": label($a) };
+      """
+    Then answer size is: 1
+    Then answer contains document:
+      """
+      {
+        "attribute type label": "ref"
+      }
+      """
+
+    Given transaction closes
+    Given connection create database: empty
+    Given connection open read transaction for database: empty
+    When get answers of typeql read query
+      """
+      match entity $t;
+      fetch { "entity type label": label($t) };
+      """
+    Then answer size is: 0
+
+
   # TODO: Add tests for value types when value types match/fetch is implemented
 
 
