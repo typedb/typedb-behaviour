@@ -4288,6 +4288,54 @@ Feature: TypeQL Match Clause
       | schedule-interval | duration    | P1Y2M3DT4H5M6.789S                 | ; fails with a message containing: "Type-inference derived an empty-set for some variable" |
 
 
+  # Guards against regression of typedb#8106
+  Scenario Outline: 'contains' between two '<type>' values does not match
+    Given typeql schema query
+      """
+      define
+      attribute <attr> @independent, value <type>;
+      person owns <attr>;
+      """
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert $p isa person, has <attr> <value>, has ref 0;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match $p isa person, has <attr> $a; $a contains <value>;
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match $a isa <attr>; $a contains <value>;
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match let $v = <value>; $v contains <value>;
+      """
+    Then answer size is: 0
+
+    Examples:
+      | attr              | type        | value                              |
+      | is-alive          | boolean     | true                               |
+      | shoe-size         | integer     | 21                                 |
+      | score             | double      | 123.456                            |
+      | balance           | decimal     | 123.456dec                         |
+      | birth-date        | date        | 1990-01-01                         |
+      | event-datetime    | datetime    | 1990-01-01T11:22:33.123456789      |
+      | global-date       | datetime-tz | 1990-01-01T11:22:33 Asia/Kathmandu |
+      | schedule-interval | duration    | P1Y2M3DT4H5M6.789S                 |
+
+
   Scenario: 'like' matches strings that match the specified regex
     Given typeql schema query
     """
