@@ -192,6 +192,62 @@ Feature: TypeQL tests ensuring old behaviour is not broken during the transition
     Then answer size is: 0
 
 
+  # Guards against regression of typedb#8102
+  Scenario: a links edge between two optional variables is only deleted when both are bound
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+    """
+    insert
+      $john isa person, has name "John", has ref 0;
+      $jane isa person, has name "Jane", has ref 1;
+      $f0 isa friendship, links ($john, $jane), has ref 0;
+      $f1 isa friendship, links ($jane), has ref 1;
+    """
+    When get answers of typeql write query
+    """
+    match
+      $p isa person;
+      try { $f isa friendship, links ($p); };
+      try { $q isa person, has name "Jane"; not { $q is $p; }; };
+    delete try { links ($q) of $f; };
+    """
+    Then uniquely identify answer concepts
+      | p         | f         | q         |
+      | key:ref:0 | key:ref:0 | key:ref:1 |
+      | key:ref:1 | key:ref:0 | none      |
+      | key:ref:1 | key:ref:1 | none      |
+    Then transaction commits
+    Then connection open read transaction for database: typedb
+    Then get answers of typeql read query
+    """
+    match $f isa friendship, links ($q);
+    """
+    Then uniquely identify answer concepts
+      | f         | q         |
+      | key:ref:0 | key:ref:0 |
+      | key:ref:1 | key:ref:1 |
+
+
+  # Guards against regression of typedb#8102
+  Scenario: a try delete of a has edge between two optional variables is skipped when the attribute is empty
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+    """
+    insert $john isa person, has name "John", has ref 0;
+    """
+    When get answers of typeql write query
+    """
+    match
+      try { $p isa person; };
+      try { $email isa email; };
+    delete try { has $email of $p; };
+    """
+    Then uniquely identify answer concepts
+      | p         | email |
+      | key:ref:0 | none  |
+    Then transaction commits
+
+
   Scenario: In a delete stage, using an optional variable outside a try block errors.
     Given connection open write transaction for database: typedb
     Then typeql write query; fails with a message containing: "A write stage uses the optional variable 'name' outside an 'if' block."
@@ -464,6 +520,62 @@ Feature: TypeQL tests ensuring old behaviour is not broken during the transition
     match $p isa person, has age $age;
     """
     Then answer size is: 3
+
+
+  # Guards against regression of typedb#8102
+  Scenario: a links edge between two optional variables is only inserted when both are bound
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+    """
+    insert
+      $john isa person, has name "John", has ref 0;
+      $jane isa person, has name "Jane", has ref 1;
+      $f0 isa friendship, links ($john), has ref 0;
+      $f1 isa friendship, links ($jane), has ref 1;
+    """
+    When get answers of typeql write query
+    """
+    match
+      $p isa person;
+      try { $f isa friendship, links ($p); };
+      try { $q isa person, has name "Jane"; not { $q is $p; }; };
+    insert try { $f links (friend: $q); };
+    """
+    Then uniquely identify answer concepts
+      | p         | f         | q         |
+      | key:ref:0 | key:ref:0 | key:ref:1 |
+      | key:ref:1 | key:ref:1 | none      |
+    Then transaction commits
+    Then connection open read transaction for database: typedb
+    Then get answers of typeql read query
+    """
+    match $f isa friendship, links ($q);
+    """
+    Then uniquely identify answer concepts
+      | f         | q         |
+      | key:ref:0 | key:ref:0 |
+      | key:ref:0 | key:ref:1 |
+      | key:ref:1 | key:ref:1 |
+
+
+  # Guards against regression of typedb#8102
+  Scenario: a try insert of a has edge between two optional variables is skipped when the attribute is empty
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+    """
+    insert $john isa person, has name "John", has ref 0;
+    """
+    When get answers of typeql write query
+    """
+    match
+      try { $p isa person; };
+      try { $email isa email; };
+    insert try { $p has $email; };
+    """
+    Then uniquely identify answer concepts
+      | p         | email |
+      | key:ref:0 | none  |
+    Then transaction commits
 
 
   Scenario: In an insert stage, using an optional variable outside a try block errors.
@@ -770,6 +882,41 @@ Feature: TypeQL tests ensuring old behaviour is not broken during the transition
     Then uniquely identify answer concepts
       | q         | name           |
       | key:ref:0 | attr:name:Jane |
+
+
+  # Guards against regression of typedb#8102
+  Scenario: a links edge between two optional variables is only updated when both are bound
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+    """
+    insert
+      $john isa person, has name "John", has ref 0;
+      $jane isa person, has name "Jane", has ref 1;
+      $f0 isa friendship, links ($john), has ref 0;
+      $f1 isa friendship, links ($jane), has ref 1;
+    """
+    When get answers of typeql write query
+    """
+    match
+      $p isa person;
+      try { $f isa friendship, links ($p); };
+      try { $q isa person, has name "Jane"; not { $q is $p; }; };
+    update try { $f links (friend: $q); };
+    """
+    Then uniquely identify answer concepts
+      | p         | f         | q         |
+      | key:ref:0 | key:ref:0 | key:ref:1 |
+      | key:ref:1 | key:ref:1 | none      |
+    Then transaction commits
+    Then connection open read transaction for database: typedb
+    Then get answers of typeql read query
+    """
+    match $f isa friendship, links ($q);
+    """
+    Then uniquely identify answer concepts
+      | f         | q         |
+      | key:ref:0 | key:ref:1 |
+      | key:ref:1 | key:ref:1 |
 
 
   Scenario: In an update stage, using an optional variable outside a try block errors.
