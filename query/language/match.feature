@@ -835,6 +835,60 @@ Feature: TypeQL Match Clause
     Then answer size is: 0
 
 
+  Scenario: query against types succeeds even without variables
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert
+        $x isa person, has ref 0;
+        $y isa person, has ref 1;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match person owns name;
+      """
+    Then answer size is: 1
+
+    When get answers of typeql read query
+      """
+      match person plays friendship:friend;
+      """
+    Then answer size is: 1
+
+    When get answers of typeql read query
+      """
+      match company owns age;
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match
+        $x isa person;
+        person owns name;
+      """
+    Then answer size is: 2
+
+    When get answers of typeql read query
+      """
+      match $x isa person;
+      match person owns name;
+      """
+    Then answer size is: 2
+
+    When get answers of typeql read query
+      """
+      match $x isa person;
+      match company owns age;
+      """
+    Then answer size is: 0
+
+
   ##########
   # THINGS #
   ##########
@@ -6531,6 +6585,62 @@ Feature: TypeQL Match Clause
       match $x is $y;
       """
     Then transaction is open: true
+
+
+  Scenario: a comparison between two constants is evaluated without variables
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert
+        $x isa person, has ref 0;
+        $y isa person, has ref 1;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match 1 == 1;
+      """
+    Then answer size is: 1
+
+    When get answers of typeql read query
+      """
+      match 1 == 2;
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match
+        $x isa person;
+        1 == 1;
+      """
+    Then answer size is: 2
+
+    When get answers of typeql read query
+      """
+      match
+        $x isa person;
+        1 == 2;
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match $x isa person;
+      match 1 == 1;
+      """
+    Then answer size is: 2
+
+    When get answers of typeql read query
+      """
+      match $x isa person;
+      match 1 == 2;
+      """
+    Then answer size is: 0
 
   ############
   # PATTERNS #
