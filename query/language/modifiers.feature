@@ -1041,3 +1041,64 @@ Feature: TypeQL Query Modifiers
       | n               | r          |
       | attr:name:Klaus | attr:ref:0 |
 
+
+
+  ###########
+  # REQUIRE #
+  ###########
+
+  # Guards against regression of typedb#8103
+  Scenario: 'require' removes the answers in which a required variable is empty
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert
+      $p1 isa person, has name "Alice", has age 16, has ref 0;
+      $p2 isa person, has name "Bob", has ref 1;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match
+        $p isa person;
+        try { $p has age $a; };
+      require $a;
+      """
+    Then uniquely identify answer concepts
+      | p         | a           |
+      | key:ref:0 | attr:age:16 |
+
+    When get answers of typeql read query
+      """
+      match
+        $p isa person, has name "Bob";
+        try { $p has age $a; };
+      require $a;
+      """
+    Then answer size is: 0
+
+    When get answers of typeql read query
+      """
+      match
+        $p isa person;
+        try { $p has age $a; };
+      require $a;
+      select $p;
+      """
+    Then uniquely identify answer concepts
+      | p         |
+      | key:ref:0 |
+
+    When get answers of typeql read query
+      """
+      match
+        $p isa person;
+        try { $p has age $a; };
+      require $p;
+      """
+    Then uniquely identify answer concepts
+      | p         | a           |
+      | key:ref:0 | attr:age:16 |
+      | key:ref:1 | none        |
