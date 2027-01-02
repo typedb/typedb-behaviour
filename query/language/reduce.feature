@@ -202,6 +202,7 @@ Feature: TypeQL Reduce Queries
       | age               | integer     | 6                    | 30                        | 14                        | min       | integer     | 6                         |
       | age               | integer     | 6                    | 30                        | 14                        | mean      | double      | 16.6667                   |
       | age               | integer     | 6                    | 30                        | 14                        | median    | double      | 14                        |
+      | age               | integer     | 6                    | 30                        | 14                        | std       | double      | 12.2202                   |
       | weight            | double      | 61.8                 | 86.5                      | 24.8                      | max       | double      | 86.5                      |
       | weight            | double      | 61.8                 | 86.5                      | 24.8                      | min       | double      | 24.8                      |
       | weight            | double      | 61.8                 | 86.5                      | 24.8                      | mean      | double      | 57.7                      |
@@ -210,6 +211,7 @@ Feature: TypeQL Reduce Queries
       | bank-balance      | decimal     | 61.8dec              | 86.5dec                   | 24.8dec                   | min       | decimal     | 24.8dec                   |
       | bank-balance      | decimal     | 61.8dec              | 86.5dec                   | 24.8dec                   | mean      | decimal     | 57.7dec                   |
       | bank-balance      | decimal     | 61.8dec              | 86.5dec                   | 24.8dec                   | median    | decimal     | 61.8dec                   |
+      | bank-balance      | decimal     | 61.8dec              | 86.5dec                   | 24.8dec                   | std       | double      | 31.0537                   |
       | name              | string      | "Alice"              | "Gina"                    | "Talia"                   | max       | string      | "Talia"                   |
       | name              | string      | "Alice"              | "Gina"                    | "Talia"                   | min       | string      | "Alice"                   |
       | birth-date        | date        | 2000-12-01           | 2001-11-11                | 2003-03-03                | max       | date        | 2003-03-03                |
@@ -248,6 +250,121 @@ Feature: TypeQL Reduce Queries
       """
       # Note: This is the sample standard deviation, NOT the population standard deviation
     Then result is a single row with variable 'std': value:double:31.0537
+
+
+  Scenario Outline: the sum of '<type>' values fails when it is past the limit of the value type
+    Given connection open schema transaction for database: typedb
+    Given typeql schema query
+      """
+      define
+      attribute amount, value <type>;
+      person owns amount;
+      """
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert
+      $p1 isa person, has amount <val1>, has ref 0;
+      $p2 isa person, has amount <val2>, has ref 1;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    Then typeql read query; fails with a message containing: "Checked operation failed: sum"
+      """
+      match $x isa person, has amount $y;
+      reduce $sum = sum($y);
+      """
+    Then typeql read query; fails with a message containing: "Checked operation failed: sum"
+      """
+      with fun total() -> { <type> }:
+        match $x isa person, has amount $y;
+        reduce $sum = sum($y);
+        return { $sum };
+      match let $z in total();
+      """
+
+    Examples:
+      | type    | val1                      | val2                      |
+      | integer | 9223372036854775807       | 9223372036854775806       |
+      | integer | -9223372036854775807      | -9223372036854775806      |
+      | decimal | 9000000000000000000.0dec  | 9000000000000000001.0dec  |
+      | decimal | -9000000000000000000.0dec | -9000000000000000001.0dec |
+
+
+  Scenario Outline: the <reduction> of '<type>' values is computed when only a step on the way is past the limit
+    Given connection open schema transaction for database: typedb
+    Given typeql schema query
+      """
+      define
+      attribute amount, value <type>;
+      person owns amount;
+      """
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert
+      $p1 isa person, has amount <val1>, has ref 0;
+      $p2 isa person, has amount <val2>, has ref 1;
+      $p3 isa person, has amount <val3>, has ref 2;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match $x isa person, has amount $y;
+      reduce $red_var? = <reduction>($y);
+      """
+    Then result is a single row with variable 'red_var': value:<val_type>:<red_val>
+
+    Examples:
+      | type    | val1                     | val2                     | val3                      | reduction | val_type | red_val                  |
+      | integer | 9223372036854775807      | 9                        | -10                       | sum       | integer  | 9223372036854775806      |
+      | decimal | 9000000000000000000.5dec | 9000000000000000001.5dec | -9000000000000000002.0dec | sum       | decimal  | 9000000000000000000.0dec |
+      | integer | 9000000000000000000      | 9000000000000000002      | 9000000000000000004       | mean      | double   | 9000000000000000002      |
+      | decimal | 9000000000000000000.0dec | 9000000000000000002.0dec | 9000000000000000004.0dec  | mean      | decimal  | 9000000000000000002.0dec |
+      | integer | 9000000000000000000      | 9000000000000000002      | 9000000000000000004       | std       | double   | 2.0                      |
+      | decimal | 9000000000000000000.0dec | 9000000000000000002.0dec | 9000000000000000004.0dec  | std       | double   | 2.0                      |
+
+
+  Scenario Outline: the <reduction> of two large '<type>' values is precise
+    Given connection open schema transaction for database: typedb
+    Given typeql schema query
+      """
+      define
+      attribute amount, value <type>;
+      person owns amount;
+      """
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert
+      $p1 isa person, has amount <val1>, has ref 0;
+      $p2 isa person, has amount <val2>, has ref 1;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match $x isa person, has amount $y;
+      reduce $red_var? = <reduction>($y);
+      """
+    Then result is a single row with variable 'red_var': value:<val_type>:<red_val>
+
+    Examples:
+      | type    | val1                     | val2                     | reduction | val_type | red_val                  |
+      | integer | 9000000000000000000      | 9000000000000002048      | median    | double   | 9000000000000001024      |
+      | decimal | 9000000000000000000.0dec | 9000000000000000001.0dec | median    | decimal  | 9000000000000000000.5dec |
+      | integer | 4000000000000000000      | 4000000000000000001      | std       | double   | 0.7071                   |
+      | decimal | 4000000000000000000.0dec | 4000000000000000001.0dec | std       | double   | 0.7071                   |
 
 
   Scenario: restricting variables with 'select' does not affect the result of a 'sum'
