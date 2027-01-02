@@ -976,6 +976,48 @@ Feature: TypeQL Query with Expressions
       | len      | string  | "⭐"             | integer     | 1          |
 
 
+  Scenario Outline: '<expression>' is past the limit of its value type and fails
+    Given connection open read transaction for database: typedb
+    Then typeql read query; fails with a message containing: "Checked operation failed: <operation>"
+      """
+      match let $x = <expression>;
+      """
+    Examples:
+      | expression                                           | operation |
+      | 9223372036854775807 + 1                              | add       |
+      | 9000000000000000000.0dec + 9000000000000000000.0dec  | add       |
+      | 9223372036854775807.5dec + 0.5dec                    | add       |
+      | -9000000000000000000.0dec - 9000000000000000000.0dec | sub       |
+      | 9000000000000000000.0dec * 9000000000000000000.0dec  | mul       |
+      | 5000000000.0dec * 5000000000.0dec                    | mul       |
+      | abs(-9223372036854775807 - 1)                        | abs       |
+      | abs(-9223372036854775807.0dec - 1.0dec)              | abs       |
+      | ceil(9223372036854775807.5dec)                       | ceil      |
+      | round(9223372036854775807.5dec)                      | round     |
+      | ceil(1e300)                                          | ceil      |
+      | round(1e300)                                         | round     |
+      | floor(-1e300)                                        | floor     |
+
+
+  Scenario Outline: '<expression>' is at the limit of its value type and is computed
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match let $x = <expression>;
+      """
+    Then uniquely identify answer concepts
+      | x                     |
+      | value:<type>:<result> |
+    Examples:
+      | expression                         | type    | result                    |
+      | 9223372036854775807.0dec + 0.5dec  | decimal | 9223372036854775807.5dec  |
+      | -2.5dec * 3074457345618258603.0dec | decimal | -7686143364045646507.5dec |
+      | abs(-9223372036854775807.5dec)     | decimal | 9223372036854775807.5dec  |
+      | ceil(9223372036854775806.5dec)     | integer | 9223372036854775807       |
+      | round(9223372036854775807.4dec)    | integer | 9223372036854775807       |
+      | floor(9223372036854775807.5dec)    | integer | 9223372036854775807       |
+
+
   Scenario Outline: test intrinsic unary function <function> when applied to <type> produces correct result
     Given connection open read transaction for database: typedb
     Then typeql read query; fails with a message containing: "Built-in function '<namespaced>' cannot be applied to arguments of type '<type>'."
