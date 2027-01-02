@@ -6027,6 +6027,105 @@ Feature: TypeQL Match Clause
       | attr:cost:10.0dec |
 
 
+  Scenario Outline: '<type>' attributes are matched by '<comparison>', whose value is past the limit of the type or between its values
+    Given typeql schema query
+      """
+      define
+      attribute amount @independent, value <type>;
+      """
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert
+      $a isa amount -9223372036854775807<suffix>;
+      $b isa amount 7<suffix>;
+      $c isa amount 9223372036854775807<suffix>;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match $x isa amount; $x <comparison>;
+      """
+    Then answer size is: <count>
+
+    Examples:
+      | type    | suffix | comparison                  | count |
+      | integer |        | < 1e300                     | 3     |
+      | integer |        | <= 1e300                    | 3     |
+      | integer |        | == 1e300                    | 0     |
+      | integer |        | > 1e300                     | 0     |
+      | integer |        | < -1e300                    | 0     |
+      | integer |        | == -1e300                   | 0     |
+      | integer |        | > -1e300                    | 3     |
+      | integer |        | < 9223372036854775807.5dec  | 3     |
+      | integer |        | == 9223372036854775807.5dec | 0     |
+      | integer |        | > -9223372036854775807.5dec | 3     |
+      | integer |        | < 7.5                       | 2     |
+      | integer |        | == 7.5                      | 0     |
+      | decimal | .0dec  | < 1e300                     | 3     |
+      | decimal | .0dec  | <= 1e300                    | 3     |
+      | decimal | .0dec  | == 1e300                    | 0     |
+      | decimal | .0dec  | > 1e300                     | 0     |
+      | decimal | .0dec  | < -1e300                    | 0     |
+      | decimal | .0dec  | == -1e300                   | 0     |
+      | decimal | .0dec  | > -1e300                    | 3     |
+      | decimal | .0dec  | < 7.5                       | 2     |
+
+
+  Scenario Outline: the decimal attribute '<decimal>' equals the double '<double>'
+    Given typeql schema query
+      """
+      define
+      attribute amount @independent, value decimal;
+      """
+    Given transaction commits
+
+    Given connection open write transaction for database: typedb
+    Given typeql write query
+      """
+      insert $a isa amount <decimal>;
+      """
+    Given transaction commits
+
+    Given connection open read transaction for database: typedb
+    When get answers of typeql read query
+      """
+      match $x isa amount; $x == <double>;
+      """
+    Then answer size is: 1
+    When get answers of typeql read query
+      """
+      match $x isa amount; $x <= <double>;
+      """
+    Then answer size is: 1
+    When get answers of typeql read query
+      """
+      match $x isa amount; $x >= <double>;
+      """
+    Then answer size is: 1
+    When get answers of typeql read query
+      """
+      match $x isa amount; $x < <double>;
+      """
+    Then answer size is: 0
+    When get answers of typeql read query
+      """
+      match $x isa amount; $x > <double>;
+      """
+    Then answer size is: 0
+
+    Examples:
+      | decimal  | double |
+      | 10.1dec  | 10.1   |
+      | -10.1dec | -10.1  |
+      | 0.1dec   | 0.1    |
+      | 10.5dec  | 10.5   |
+
+
   Scenario: an owned attribute variable with several possible value types is compared by value
     Given typeql schema query
       """
